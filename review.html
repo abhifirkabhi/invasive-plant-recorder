@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expert review: invasive plant records</title>
+<meta name="description" content="Expert review dashboard for field records exported from the Invasive Plant Recorder. Works offline; data stays on this computer.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ec,#121611);--card:light-dark(#fff,#1b211a);--ink:light-dark(#18201a,#e9eee5);--muted:light-dark(#5b6659,#9aa596);--line:light-dark(#dcd8c8,#2e372c);--pri:light-dark(#1f4d2b,#8fcf74);--onpri:light-dark(#fff,#0f1a0f);--acc:#e8b62a;--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#9a5b00,#f1b85a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans","Noto Sans Devanagari",sans-serif}
+header{background:var(--pri);color:var(--onpri);padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0}header small{opacity:.85;display:block}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);font:inherit;font-weight:600;cursor:pointer}
+header .btn{border-color:var(--onpri)}
+.btn.ghost{background:transparent;color:var(--pri)}header .btn.ghost{color:var(--onpri)}
+.btn.ok{background:#2e7d32;border-color:#2e7d32;color:#fff}.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}.btn.mid{background:var(--acc);border-color:var(--acc);color:#1b1b1b}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px}
+.wrap{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:calc(100vh - 66px)}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.filters{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.filters .row{display:flex;gap:8px;flex-wrap:wrap}.filters select{flex:1}
+#list{overflow:auto;flex:1;list-style:none;margin:0;padding:6px}
+#list li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:8px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+#list li:hover{background:var(--card)}#list li.on{background:var(--card);border-color:var(--pri)}
+#list img,#list .noimg{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--line)}
+#list b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list small{color:var(--muted);display:block}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:0 8px;margin-top:2px;background:var(--line)}
+.tag.verified{background:#2e7d32;color:#fff}.tag.disputed{background:var(--bad);color:#fff}.tag.one{background:var(--acc);color:#1b1b1b}.tag.rejected{background:#555;color:#fff}
+main{overflow:auto;padding:20px}
+.empty{max-width:640px;margin:40px auto;text-align:center;color:var(--muted)}
+.empty h2{color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:40px 20px;margin-top:20px}
+.drop.over{border-color:var(--pri);background:var(--card)}
+.detail{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start}
+@media(max-width:1100px){.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);height:auto}aside{max-height:45vh}}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.photos figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.photos figure.excl{opacity:.45}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:zoom-in}
+.photos figcaption{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;font-size:13px}
+.photos label{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:start;font-weight:500;color:var(--muted);padding:4px 10px 4px 0;width:42%;vertical-align:top}td{padding:4px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.decide{display:grid;gap:10px}.decide .row{display:flex;flex-wrap:wrap;gap:8px}
+.reviews{list-style:none;padding:0;margin:8px 0 0;font-size:14px}.reviews li{padding:4px 0;border-top:1px solid var(--line)}
+.summary{display:grid;gap:4px;font-size:14px}
+.bar{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 70px;gap:8px;align-items:center}
+.bar .track{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar .fill{height:100%;background:var(--pri)}
+.muted{color:var(--muted)}kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px}
+#zoom{position:fixed;inset:0;background:#000d;display:grid;place-items:center;z-index:10;cursor:zoom-out}#zoom img{max-width:96vw;max-height:94vh}
+#zoom[hidden]{display:none}
+#note{font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Expert review</h1><small>Invasive Plant Recorder · Uttarakhand pilot</small></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <input id="reviewer" placeholder="Your name (reviewer)" aria-label="Reviewer name">
+    <label class="btn ghost">Load exports (.zip)<input type="file" id="zips" accept=".zip" multiple hidden></label>
+    <label class="btn ghost">Load reviews (.json)<input type="file" id="revIn" accept=".json" multiple hidden></label>
+    <button class="btn" id="exp">Export verified data</button>
+  </div>
+</header>
+<div class="wrap">
+  <aside>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search ID, place, collector…">
+      <div class="row">
+        <select id="fStatus"><option value="">All statuses</option><option value="unreviewed">Not reviewed</option><option value="one">1 review</option><option value="verified">Verified (2 agree)</option><option value="disputed">Disputed</option><option value="rejected">Rejected</option><option value="mine">Not reviewed by me</option></select>
+        <select id="fSp"><option value="">All species</option></select>
+      </div>
+      <small class="muted" id="count"></small>
+    </div>
+    <ul id="list"></ul>
+  </aside>
+  <main id="main">
+    <div class="empty">
+      <h2>Load field exports to start reviewing</h2>
+      <p>Drop one or more <b>.zip</b> exports from the phone app here. Everything stays on this computer; nothing is uploaded.</p>
+      <p>Each record needs two reviewers who agree before it counts as verified. Disagreements are marked disputed for a third opinion. Share your reviews with other experts by exporting, then they use <b>Load reviews</b>.</p>
+      <div class="drop" id="drop">Drop .zip files here</div>
+      <p class="muted">Shortcuts: <kbd>J</kbd>/<kbd>K</kbd> next/previous, <kbd>C</kbd> confirm collector's species, <kbd>U</kbd> unsure.</p>
+    </div>
+  </main>
+</div>
+<div id="zoom" hidden><img alt=""></div>
+<script src="species.js"></script>
+<script src="schema.js"></script>
+<script src="zip.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SP = Object.fromEntries(SPECIES.map(s => [s.id, s]));
+const FIELDS = FIELD_GROUPS.flatMap(g => g.fields);
+const records = new Map();   // observationID -> record
+const media = new Map();     // observationID -> [{file, slot, url, blob}]
+const sourceZip = new Map(); // observationID -> zip name
+let reviews = {};            // observationID -> { reviewerName: {label, decision, lifeStage, comment, excluded:[], at} }
+let sel = null;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+reviews = store.get('reviews', {});
+$('#reviewer').value = store.get('reviewer', '');
+$('#reviewer').oninput = e => { store.set('reviewer', e.target.value.trim()); render(); };
+const me = () => $('#reviewer').value.trim();
+
+$('#fSp').innerHTML += SPECIES.map(s => `<option value="${s.id}">${esc(s.en)} (${esc(s.sci)})</option>`).join('');
+
+function status(id) {
+  const rv = Object.values(reviews[id] || {});
+  if (!rv.length) return 'unreviewed';
+  const labels = rv.filter(r => r.decision !== 'reject' && r.decision !== 'unsure').map(r => r.label);
+  if (rv.filter(r => r.decision === 'reject').length >= Math.max(1, Math.ceil(rv.length / 2))) return 'rejected';
+  const counts = {}; labels.forEach(l => (counts[l] = (counts[l] || 0) + 1));
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  if (top && top[1] >= 2 && Object.keys(counts).length === 1) return 'verified';
+  if (Object.keys(counts).length > 1) return 'disputed';
+  return 'one';
+}
+function finalLabel(id) {
+  const st = status(id);
+  if (st !== 'verified') return null;
+  return Object.values(reviews[id]).find(r => r.decision !== 'reject' && r.decision !== 'unsure').label;
+}
+const statusText = { unreviewed: 'Not reviewed', one: '1 review', verified: 'Verified', disputed: 'Disputed', rejected: 'Rejected' };
+
+async function loadZip(file) {
+  const entries = await readZip(file);
+  const j = entries.find(e => e.name === 'observations.json');
+  if (!j) throw new Error(file.name + ': observations.json missing');
+  const list = JSON.parse(await j.data.text());
+  for (const r of list) {
+    const old = records.get(r.observationID);
+    if (old && (old.updatedAt || '') > (r.updatedAt || '')) continue;
+    records.set(r.observationID, r);
+    sourceZip.set(r.observationID, file.name);
+    const m = entries.filter(e => e.name.startsWith(`media/${r.observationID}_`)).map(e => {
+      const base = e.name.slice(6 + r.observationID.length + 1).replace(/\.[a-z0-9]+$/i, '');
+      const isAudio = !/\.jpe?g$/i.test(e.name);
+      const blob = isAudio ? e.data : new Blob([e.data], { type: 'image/jpeg' });
+      return { file: e.name, slot: base.replace(/_\d+$/, ''), blob, url: URL.createObjectURL(blob), audio: isAudio };
+    });
+    (media.get(r.observationID) || []).forEach(x => URL.revokeObjectURL(x.url));
+    media.set(r.observationID, m);
+  }
+}
+async function loadZips(files) {
+  const errs = [];
+  for (const f of files) { try { await loadZip(f); } catch (e) { errs.push(e.message); } }
+  if (!sel && records.size) sel = [...records.keys()][0];
+  render();
+  if (errs.length) $('#count').textContent += ' · Errors: ' + errs.join('; ');
+}
+$('#zips').onchange = e => loadZips([...e.target.files]);
+document.addEventListener('dragover', e => { e.preventDefault(); $('#drop')?.classList.add('over'); });
+document.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'));
+document.addEventListener('drop', e => { e.preventDefault(); const fs = [...e.dataTransfer.files]; loadZips(fs.filter(f => /\.zip$/i.test(f.name))); fs.filter(f => /\.json$/i.test(f.name)).forEach(loadReviews); });
+
+async function loadReviews(file) {
+  const data = JSON.parse(await file.text());
+  const rv = data.reviews || data;
+  for (const [id, byWho] of Object.entries(rv)) {
+    reviews[id] = reviews[id] || {};
+    for (const [who, r] of Object.entries(byWho)) if (!reviews[id][who] || (reviews[id][who].at || '') < (r.at || '')) reviews[id][who] = r;
+  }
+  store.set('reviews', reviews); render();
+}
+$('#revIn').onchange = e => [...e.target.files].forEach(loadReviews);
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase(), fs = $('#fStatus').value, fsp = $('#fSp').value;
+  return [...records.values()].filter(r => {
+    if (q && !`${r.observationID} ${r.locality || ''} ${r.recordedBy || ''} ${r.siteID || ''}`.toLowerCase().includes(q)) return false;
+    if (fsp && r.scientificName !== fsp && finalLabel(r.observationID) !== fsp) return false;
+    if (fs === 'mine') return !(reviews[r.observationID] || {})[me()];
+    if (fs && status(r.observationID) !== fs) return false;
+    return true;
+  }).sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
+}
+['#q', '#fStatus', '#fSp'].forEach(s => ($(s).oninput = () => render()));
+
+function render() {
+  const list = filtered();
+  $('#count').textContent = `${list.length} of ${records.size} records · ${[...records.keys()].filter(id => status(id) === 'verified').length} verified`;
+  $('#list').innerHTML = list.map(r => {
+    const m = (media.get(r.observationID) || []).find(x => x.slot === 'habit') || (media.get(r.observationID) || []).find(x => !x.audio);
+    const st = status(r.observationID);
+    return `<li data-id="${esc(r.observationID)}" class="${r.observationID === sel ? 'on' : ''}">
+      ${m ? `<img src="${m.url}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
+      <div><b>${esc(SP[r.scientificName]?.en || 'No species')}</b><small>${esc(r.observationID)} · ${esc(r.recordedBy || '')}</small>
+      <span class="tag ${st}">${statusText[st]}</span></div></li>`;
+  }).join('');
+  $('#list').querySelectorAll('li').forEach(li => (li.onclick = () => { sel = li.dataset.id; render(); }));
+  if (records.size) renderDetail();
+}
+
+function val(f, r) {
+  const v = r[f.id];
+  if (f.type === 'gps') return r.decimalLatitude != null ? `${r.decimalLatitude}, ${r.decimalLongitude} (±${r.coordinateUncertaintyInMeters ?? '?'} m)` : '';
+  if (f.type === 'species') return v ? `${SP[v]?.en} (${SP[v]?.sci})` : '';
+  if (f.options) return [].concat(v ?? []).map(x => f.options.find(o => o.v === x)?.en || x).join(', ');
+  return v ?? '';
+}
+
+function renderDetail() {
+  const main = $('#main');
+  if (!sel || !records.has(sel)) { main.innerHTML = summaryHtml(); return; }
+  const r = records.get(sel), m = media.get(sel) || [], mine = (reviews[sel] || {})[me()] || {};
+  const excluded = new Set(mine.excluded || []);
+  const st = status(sel);
+  const opts = SPECIES.map(s => `<option value="${s.id}" ${(mine.label || r.scientificName) === s.id ? 'selected' : ''}>${esc(s.en)} · ${esc(s.sci)}${s.role === 'lookalike' ? ' (look-alike)' : ''}</option>`).join('');
+  main.innerHTML = `
+    <div class="detail">
+      <div>
+        <h2 style="margin:0 0 4px">${esc(SP[r.scientificName]?.en || 'No species')} <span class="muted" style="font-weight:400">${esc(SP[r.scientificName]?.sci || '')}</span></h2>
+        <p class="muted" style="margin:0 0 12px">${esc(r.observationID)} · ${esc(r.recordedBy || '')} · ${esc((r.eventDate || '').slice(0, 16).replace('T', ' '))} · collector was <b>${esc(r.identificationConfidence || '?')}</b> · <span class="tag ${st}">${statusText[st]}</span></p>
+        <div class="photos">${m.filter(x => !x.audio).map(x => `<figure class="${excluded.has(x.file) ? 'excl' : ''}"><img src="${x.url}" alt="${esc(x.slot)}" data-zoom="${x.url}"><figcaption><span>${esc(x.slot.replace(/_/g, ' '))}</span><label><input type="checkbox" data-excl="${esc(x.file)}" ${excluded.has(x.file) ? 'checked' : ''}> exclude</label></figcaption></figure>`).join('') || '<p class="muted">No photos in this record.</p>'}</div>
+        ${m.filter(x => x.audio).map(x => `<p><audio controls src="${x.url}"></audio></p>`).join('')}
+        <div class="panel" style="margin-top:16px"><h3>Field data</h3><table>${FIELDS.map(f => { const v = val(f, r); return v === '' ? '' : `<tr><th>${esc(f.en)}</th><td>${esc(v)}${f.unit ? ' ' + esc(f.unit) : ''}</td></tr>`; }).join('')}
+          ${r.decimalLatitude != null ? `<tr><th>Map</th><td><a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(r.decimalLatitude)}&mlon=${encodeURIComponent(r.decimalLongitude)}#map=15/${encodeURIComponent(r.decimalLatitude)}/${encodeURIComponent(r.decimalLongitude)}" target="_blank" rel="noopener">Open in OpenStreetMap</a></td></tr>` : ''}
+          <tr><th>From file</th><td>${esc(sourceZip.get(sel))}</td></tr></table></div>
+      </div>
+      <div>
+        <div class="panel decide">
+          <h3>Your review${me() ? '' : ' (enter your name at the top first)'}</h3>
+          <label>Species<select id="rLabel" style="width:100%">${opts}</select></label>
+          <label>Life stage<select id="rStage" style="width:100%">${FIELDS.find(f => f.id === 'lifeStage').options.map(o => `<option value="${o.v}" ${(mine.lifeStage || r.lifeStage) === o.v ? 'selected' : ''}>${o.en}</option>`).join('')}</select></label>
+          <label>Comment<textarea id="rComment" rows="2" style="width:100%">${esc(mine.comment || '')}</textarea></label>
+          <div class="row">
+            <button class="btn ok" data-d="confirm">Save species (C)</button>
+            <button class="btn mid" data-d="unsure">Can't tell (U)</button>
+            <button class="btn bad" data-d="reject">Reject record</button>
+          </div>
+          <small class="muted" id="note">${mine.at ? `You saved “${esc(mine.decision)}” on ${esc(mine.at.slice(0, 16).replace('T', ' '))}.` : 'Not reviewed by you yet.'}</small>
+          <ul class="reviews">${Object.entries(reviews[sel] || {}).map(([who, x]) => `<li><b>${esc(who)}</b>: ${esc(x.decision === 'confirm' ? SP[x.label]?.en + ' (' + SP[x.label]?.sci + ')' : x.decision)}${x.comment ? ' · ' + esc(x.comment) : ''}</li>`).join('')}</ul>
+        </div>
+        ${summaryHtml()}
+      </div>
+    </div>`;
+  main.querySelectorAll('[data-zoom]').forEach(i => (i.onclick = () => { $('#zoom img').src = i.dataset.zoom; $('#zoom').hidden = false; }));
+  main.querySelectorAll('[data-excl]').forEach(c => (c.onchange = () => {
+    if (c.checked) excluded.add(c.dataset.excl); else excluded.delete(c.dataset.excl);
+    c.closest('figure').classList.toggle('excl', c.checked);
+    if ((reviews[sel] || {})[me()]) { reviews[sel][me()].excluded = [...excluded]; store.set('reviews', reviews); }
+    pendingExcl = [...excluded];
+  }));
+  pendingExcl = [...excluded];
+  main.querySelectorAll('[data-d]').forEach(b => (b.onclick = () => decide(b.dataset.d)));
+}
+let pendingExcl = [];
+$('#zoom').onclick = () => ($('#zoom').hidden = true);
+
+function decide(d) {
+  if (!me()) { $('#reviewer').focus(); $('#note').textContent = 'Enter your name at the top first.'; return; }
+  reviews[sel] = reviews[sel] || {};
+  reviews[sel][me()] = { decision: d, label: $('#rLabel').value, lifeStage: $('#rStage').value, comment: $('#rComment').value.trim(), excluded: pendingExcl, at: new Date().toISOString() };
+  store.set('reviews', reviews);
+  const list = filtered(), i = list.findIndex(r => r.observationID === sel);
+  if ($('#fStatus').value !== 'mine' && list[i + 1]) sel = list[i + 1].observationID;
+  else if ($('#fStatus').value === 'mine') sel = (list.find(r => r.observationID !== sel) || {}).observationID || sel;
+  render();
+}
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !records.size) return;
+  const list = filtered(), i = list.findIndex(r => r.observationID === sel);
+  if (e.key === 'j' && list[i + 1]) { sel = list[i + 1].observationID; render(); }
+  else if (e.key === 'k' && i > 0) { sel = list[i - 1].observationID; render(); }
+  else if (e.key === 'c') decide('confirm');
+  else if (e.key === 'u') decide('unsure');
+  else if (e.key === 'Escape') $('#zoom').hidden = true;
+});
+
+function summaryHtml() {
+  const per = {};
+  for (const id of records.keys()) { const l = finalLabel(id); if (!l) continue; const n = (media.get(id) || []).filter(x => !x.audio).length; per[l] = per[l] || { recs: 0, photos: 0 }; per[l].recs++; per[l].photos += n; }
+  const rows = SPECIES.filter(s => s.role === 'target').map(s => { const v = per[s.id] || { recs: 0, photos: 0 }; return `<div class="bar"><span>${esc(s.en)}</span><div class="track"><div class="fill" style="width:${Math.min(100, v.photos / 10)}%"></div></div><span>${v.photos} / 1000</span></div>`; }).join('');
+  return `<div class="panel"><h3>Verified photos per species (roadmap target 1,000)</h3><div class="summary">${rows}</div></div>`;
+}
+
+// ---------- export ----------
+const csvCell = v => { const s = v == null ? '' : Array.isArray(v) ? v.join('|') : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const toCsv = (cols, rows) => '﻿' + [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\r\n');
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function siteKey(r) { return r.siteID ? 'site:' + r.siteID : r.decimalLatitude != null ? `cell:${(+r.decimalLatitude).toFixed(2)},${(+r.decimalLongitude).toFixed(2)}` : 'obs:' + r.observationID; }
+function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+$('#exp').onclick = async () => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const who = (me() || 'reviewer').replace(/[^A-Za-z0-9]+/g, '-');
+  const vRows = [], mRows = [], files = [];
+  for (const [id, r] of records) {
+    const st = status(id), label = finalLabel(id), rv = reviews[id] || {};
+    const excl = new Set(Object.values(rv).flatMap(x => x.excluded || []));
+    const stages = Object.values(rv).map(x => x.lifeStage).filter(Boolean);
+    vRows.push({ observationID: id, collectorLabel: r.scientificName, collectorConfidence: r.identificationConfidence, status: st, verifiedLabel: label, verifiedScientificName: label ? SP[label]?.sci : '', reviewers: Object.keys(rv).join('|'), decisions: Object.entries(rv).map(([w, x]) => `${w}:${x.decision}:${x.label}`).join('|'), comments: Object.entries(rv).filter(([, x]) => x.comment).map(([w, x]) => `${w}: ${x.comment}`).join(' | ') });
+    if (!label) continue;
+    const split = hash(siteKey(r)) < 0.2 ? 'test' : 'train';
+    for (const m of media.get(id) || []) {
+      if (m.audio || excl.has(m.file)) continue;
+      files.push({ name: m.file, data: m.blob });
+      mRows.push({ file: m.file, observationID: id, label, scientificName: SP[label]?.sci, classRole: SP[label]?.role, slot: m.slot, lifeStage: stages[0] || r.lifeStage, siteKey: siteKey(r), split, decimalLatitude: r.decimalLatitude, decimalLongitude: r.decimalLongitude, elevationM: r.elevationM, habitat: r.habitat, eventDate: r.eventDate });
+    }
+  }
+  if (!records.size) { download(`reviews_${who}_${stamp}.json`, JSON.stringify({ reviewer: me(), exportedAt: new Date().toISOString(), reviews }, null, 1), 'application/json'); return; }
+  files.push({ name: 'verifications.csv', data: toCsv(Object.keys(vRows[0]), vRows) });
+  files.push({ name: 'training_manifest.csv', data: toCsv(['file', 'observationID', 'label', 'scientificName', 'classRole', 'slot', 'lifeStage', 'siteKey', 'split', 'decimalLatitude', 'decimalLongitude', 'elevationM', 'habitat', 'eventDate'], mRows) });
+  files.push({ name: 'reviews.json', data: JSON.stringify({ reviewer: me(), exportedAt: new Date().toISOString(), reviews }, null, 1) });
+  files.push({ name: 'README.txt', data: 'verifications.csv: one row per record with each reviewer\'s decision; status "verified" needs two reviewers agreeing on the species.\r\ntraining_manifest.csv: one row per verified photo, excluding photos a reviewer flagged. split = train/test, assigned by site (siteID, else a ~1 km grid cell) so the same patch never appears in both.\r\nmedia/: the verified photos.\r\nreviews.json: load this in the review page on another computer to combine reviews.\r\n' });
+  const zip = await makeZip(files);
+  download(`verified-data_${who}_${stamp}.zip`, zip, 'application/zip');
+  download(`reviews_${who}_${stamp}.json`, JSON.stringify({ reviewer: me(), exportedAt: new Date().toISOString(), reviews }, null, 1), 'application/json');
+};
+}
+</script>
+</body>
+</html>

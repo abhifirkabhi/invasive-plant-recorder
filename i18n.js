@@ -67,5 +67,13 @@ window.STRINGS = {
   autosave: { en: 'Saves automatically as you go', hi: 'हर बदलाव अपने आप सहेजा जाता है' },
   noName: { en: 'Species not chosen', hi: 'प्रजाति नहीं चुनी' },
   demo: { en: 'Add 3 sample records', hi: '3 नमूना रिकॉर्ड जोड़ें' },
+  restore: { en: 'Restore from an export', hi: 'निर्यात फ़ाइल से वापस लाएँ' },
+  restoreNote: { en: 'Use on a new or reset phone. Records already here are kept unless the file has a newer version.', hi: 'नए या रीसेट फ़ोन पर उपयोग करें। यहाँ के रिकॉर्ड रहेंगे, जब तक फ़ाइल में नया संस्करण न हो।' },
+  chooseZip: { en: 'Choose .zip file', hi: '.zip फ़ाइल चुनें' },
+  restoring: { en: 'Restoring', hi: 'वापस ला रहे हैं' },
+  restored: { en: 'Restored', hi: 'वापस आए' },
+  restoreSkipped: { en: 'already up to date', hi: 'पहले से नवीनतम' },
+  restoreFail: { en: 'Could not restore', hi: 'वापस नहीं ला सके' },
+  reviewLink: { en: 'Expert review page (for botanists, on a computer)', hi: 'विशेषज्ञ समीक्षा पृष्ठ (वनस्पतिशास्त्रियों के लिए, कंप्यूटर पर)' },
   hiReview: { en: 'Hindi text is a first draft and needs review by a native speaker.', hi: 'हिंदी पाठ पहला मसौदा है, समीक्षा बाकी है।' }
 };

@@ -1,6 +1,6 @@
 // Offline app shell. Bump VERSION when any file changes so phones pick up the update.
-const VERSION = 'v0.1.0';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'species.js', 'schema.js', 'store.js', 'zip.js', 'model.js',
+const VERSION = 'v0.2.0';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'species.js', 'schema.js', 'store.js', 'zip.js', 'model.js', 'icons.js', 'review.html',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

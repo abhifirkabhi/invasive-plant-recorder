@@ -73,6 +73,39 @@ async function processImage(file) {
   return { blob, thumb, width: big.width, height: big.height, blurScore: Math.round(blur), originalName: file.name || '' };
 }
 
+async function analyseBlob(blob) { // thumbnail + blur score for an existing JPEG, without re-encoding it
+  const p = await processImage(blob);
+  return { thumb: p.thumb, blurScore: p.blurScore };
+}
+
+// ---------- restore ----------
+async function restoreFromZip(file, msg) {
+  const entries = await readZip(file);
+  const json = entries.find(e => e.name === 'observations.json');
+  if (!json) throw new Error('observations.json not found in this file');
+  const list = JSON.parse(await json.data.text());
+  const media = entries.filter(e => e.name.startsWith('media/'));
+  let added = 0, skipped = 0, n = 0;
+  for (const r of list) {
+    n++; msg.textContent = `${t('restoring')}… ${n}/${list.length}`;
+    if (!r || !r.observationID) continue;
+    const local = await Store.getObs(r.observationID);
+    if (local && (local.updatedAt || '') >= (r.updatedAt || '')) { skipped++; continue; }
+    if (local) await Store.deleteObs(r.observationID);
+    await Store.saveObs(r);
+    for (const m of media.filter(e => e.name.startsWith(`media/${r.observationID}_`))) {
+      const base = m.name.slice(6 + r.observationID.length + 1).replace(/\.[a-z0-9]+$/i, '');
+      const slot = base.replace(/_\d+$/, '');
+      const p = { id: `${r.observationID}_${slot}_r${Math.random().toString(36).slice(2, 7)}`, observationID: r.observationID, slot, restoredFrom: file.name };
+      if (slot === 'voice_note') { p.blob = m.data; p.mime = 'audio/' + (m.name.split('.').pop() || 'webm'); }
+      else { p.blob = new Blob([m.data], { type: 'image/jpeg' }); Object.assign(p, await analyseBlob(p.blob)); const im = await createImageBitmap(p.blob).catch(() => null); if (im) { p.width = im.width; p.height = im.height; } }
+      await Store.savePhoto(p);
+    }
+    added++;
+  }
+  return { added, skipped };
+}
+
 // ---------- views ----------
 const app = $('#app');
 let current = null; // { rec, photos, step }
@@ -202,8 +235,9 @@ function fieldHtml(f) {
       return `<label class="field">${lab}<textarea rows="3" data-f="${f.id}">${esc(v ?? '')}</textarea></label>` +
         (f.id === 'occurrenceRemarks' ? voiceHtml() : '');
     case 'select': case 'compass':
-      return `<div class="field">${lab}<div class="chipset ${f.swatches ? 'sw' : ''}">${f.options.map(op => `<button type="button" class="chip ${v === op.v ? 'on' : ''}" data-pick="${f.id}" data-v="${esc(op.v)}">${f.swatches ? `<span class="dot c-${op.v}"></span>` : ''}${esc(L(op))}</button>`).join('')}</div>
-        ${f.type === 'compass' ? `<button type="button" class="btn small ghost" id="compass">${esc(t('compass'))}</button><small id="compassMsg" class="muted"></small>` : ''}</div>`;
+      { const pics = !!ICONS[f.id];
+      return `<div class="field">${lab}<div class="chipset ${f.swatches ? 'sw' : ''} ${pics ? 'pics' : ''}">${f.options.map(op => `<button type="button" class="chip ${pics ? 'pic' : ''} ${v === op.v ? 'on' : ''}" data-pick="${f.id}" data-v="${esc(op.v)}">${f.swatches ? `<span class="dot c-${op.v}"></span>` : ''}${pics ? iconSvg(f.id, op.v) : ''}<span>${esc(L(op))}</span></button>`).join('')}</div>
+        ${f.type === 'compass' ? `<button type="button" class="btn small ghost" id="compass">${esc(t('compass'))}</button><small id="compassMsg" class="muted"></small>` : ''}</div>`; }
     case 'multi':
       return `<div class="field">${lab}<div class="chipset">${f.options.map(op => `<button type="button" class="chip ${(v || []).includes(op.v) ? 'on' : ''}" data-multi="${f.id}" data-v="${esc(op.v)}">${esc(L(op))}</button>`).join('')}</div></div>`;
     case 'gps':
@@ -415,11 +449,19 @@ async function viewSettings() {
     <div class="field"><span class="lab">${esc(t('storage'))}</span>
       <p>${u ? `${(u.usage / 1048576).toFixed(1)} MB / ${(u.quota / 1048576 / 1024).toFixed(1)} GB` : '—'}</p>
       <p class="muted">${esc(persisted ? t('persistOk') : t('persistNo'))}</p></div>
+    <div class="field"><span class="lab">${esc(t('restore'))}</span><small class="muted">${esc(t('restoreNote'))}</small>
+      <label class="btn ghost">${esc(t('chooseZip'))}<input type="file" accept=".zip,application/zip" id="restoreFile" hidden></label><p id="restoreMsg" class="muted"></p></div>
     ${deferredInstall ? `<button class="btn" id="install">${esc(t('install'))}</button>` : ''}
+    <p><a href="review.html">${esc(t('reviewLink'))}</a></p>
     <p class="muted">v${APP_VERSION} · ID model: ${esc(IDModel.version || 'none yet')}</p></section>`;
   app.querySelectorAll('[data-lang]').forEach(b => (b.onclick = () => { settings.lang = b.dataset.lang; saveSettings(); viewSettings(); }));
   app.querySelectorAll('[data-mode]').forEach(b => (b.onclick = () => { settings.mode = b.dataset.mode; saveSettings(); viewSettings(); }));
   $('#collector').oninput = e => { settings.collector = e.target.value.trim(); saveSettings(); };
+  $('#restoreFile').onchange = async e => {
+    const f = e.target.files[0], m = $('#restoreMsg'); if (!f) return;
+    try { const r = await restoreFromZip(f, m); m.textContent = `${t('restored')}: ${r.added} · ${t('restoreSkipped')}: ${r.skipped}`; }
+    catch (err) { m.textContent = `${t('restoreFail')}: ${err.message}`; }
+  };
   if ($('#install')) $('#install').onclick = () => deferredInstall.prompt();
 }
 
