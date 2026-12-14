@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invasive Plant Recorder</title>
+<meta name="description" content="Offline field recorder for invasive plants in Uttarakhand: photos, GPS and traits for model training.">
+<meta name="theme-color" content="#1f4d2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div><b id="title">Invasive Plant Recorder</b><small id="sub">Uttarakhand pilot</small></div>
+  <div id="net" class="net" hidden></div>
+</header>
+<main id="app"><p class="empty">Loading…</p></main>
+<nav>
+  <a href="#records" data-v="records" id="navRecords">Records</a>
+  <a href="#guide" data-v="guide" id="navGuide">Species</a>
+  <a href="#settings" data-v="settings" id="navSettings">Settings</a>
+</nav>
+<div id="toast" hidden></div>
+<div id="dialog" hidden></div>
+<script>window.APP_VERSION = '0.1.0';</script>
+<script src="i18n.js"></script>
+<script src="species.js"></script>
+<script src="schema.js"></script>
+<script src="store.js"></script>
+<script src="zip.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
